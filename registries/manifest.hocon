@@ -1,0 +1,8 @@
+# DARC Agent Network Manifest
+# This file registers all agent networks with the Neuro SAN server.
+
+{
+    "manifest": {
+        "darc": "registries/darc.hocon"
+    }
+}

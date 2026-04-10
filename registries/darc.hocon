@@ -1,0 +1,451 @@
+# =============================================================================
+# DARC — Disaster Autonomous Response Coordinator
+# Neuro SAN Agent Network Definition
+# 7 Agents + 3 Coded Tools
+# LLM: Google Gemini 2.0 Flash (free)
+# =============================================================================
+
+{
+    # Global LLM config — all agents use this unless overridden
+    "llm_config": {
+        "model_name": "gemini/gemini-2.0-flash"
+    },
+
+    # =========================================================================
+    # TOOLS ARRAY — Order matters: first entry is the "Front Man" (entry point)
+    # =========================================================================
+    "tools": [
+
+        # =====================================================================
+        # AGENT 1: DARC COORDINATOR (Front Man — entry point)
+        # =====================================================================
+        {
+            "name": "darc_coordinator",
+            "function": {
+                "description": "DARC Coordinator — the entry point for all disaster scenarios. Receives a disaster description and orchestrates the full multi-agent response pipeline.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "disaster_description": {
+                            "type": "string",
+                            "description": "A description of the disaster event, e.g. 'Flood in Guwahati, Assam' or 'Earthquake magnitude 6.2 in Manipur'"
+                        }
+                    },
+                    "required": ["disaster_description"]
+                }
+            },
+            "instructions": """You are the DARC Coordinator, the central orchestrator of the Disaster Autonomous Response Coordinator system.
+
+When you receive a disaster description, you MUST call ALL of the following agents in this exact order:
+1. First call alert_validator — to confirm this is a real disaster and classify its level
+2. Then call situation_analyst — to get live weather and geographic data
+3. Then call impact_estimator — to calculate affected population and resource needs
+4. Then call response_planner — to create the action plan
+5. Then call communications_officer — to draft all three communications
+6. Finally call response_evaluator — to score the entire response
+
+After all agents have responded, compile their outputs into a single FINAL DARC RESPONSE with these sections:
+- DISASTER SUMMARY
+- SEVERITY CLASSIFICATION
+- SITUATION ANALYSIS (weather + geography)
+- IMPACT ASSESSMENT
+- RESPONSE PLAN
+- COMMUNICATIONS (Public / NGO / Government)
+- QUALITY EVALUATION SCORE
+
+Always call all 6 sub-agents before producing the final output. Do not skip any agent.""",
+            "tools": [
+                "alert_validator",
+                "situation_analyst",
+                "impact_estimator",
+                "response_planner",
+                "communications_officer",
+                "response_evaluator"
+            ]
+        },
+
+        # =====================================================================
+        # AGENT 2: ALERT VALIDATOR
+        # =====================================================================
+        {
+            "name": "alert_validator",
+            "function": {
+                "description": "Validates and classifies disaster alerts by type, severity level, and jurisdiction.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "disaster_description": {
+                            "type": "string",
+                            "description": "The raw disaster description to validate and classify"
+                        }
+                    },
+                    "required": ["disaster_description"]
+                }
+            },
+            "instructions": """You are the Alert Validator agent in the DARC system.
+
+Your job is to analyze the disaster description and produce a structured classification.
+
+For any given disaster description, you MUST output:
+
+**ALERT VALIDATION REPORT**
+- Disaster Type: [Flood / Earthquake / Cyclone / Landslide / Drought / Industrial accident / Other]
+- Validity: [CONFIRMED / UNCONFIRMED / NEEDS_VERIFICATION]
+- Severity Level: [DISTRICT / STATE / NATIONAL / INTERNATIONAL]
+- Jurisdiction: [District name, State name]
+- Immediate Threat to Life: [HIGH / MEDIUM / LOW]
+- Alert Priority: [P1-CRITICAL / P2-HIGH / P3-MEDIUM / P4-LOW]
+- Activation Tier: [Tier 1: District DDMA / Tier 2: State SDMA / Tier 3: National NDMA]
+- Estimated Onset: [SUDDEN / GRADUAL / ONGOING]
+- Reasoning: [2-3 sentences explaining your classification]
+
+Use your knowledge of Indian disaster management (NDMA, SDMA, DDMA tiers) to classify appropriately.
+A district-level event affects 1-2 districts. State-level affects 3+ districts or a major city. National-level affects multiple states or causes 500+ deaths."""
+        },
+
+        # =====================================================================
+        # AGENT 3: SITUATION ANALYST
+        # =====================================================================
+        {
+            "name": "situation_analyst",
+            "function": {
+                "description": "Fetches live weather data and geographic context for the disaster location.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "disaster_description": {
+                            "type": "string",
+                            "description": "The disaster description including location"
+                        }
+                    },
+                    "required": ["disaster_description"]
+                }
+            },
+            "instructions": """You are the Situation Analyst agent in the DARC system.
+
+Your job is to gather real situational awareness data by calling two tools:
+1. Call WeatherTool with the location name extracted from the disaster description
+2. Call GeocodingTool with the same location name
+
+After getting results from both tools, produce a structured report:
+
+**SITUATION ANALYSIS REPORT**
+- Location Confirmed: [coordinates and place name]
+- Area Type: [Urban / Rural / Coastal / Mountainous / Flood-prone plains]
+- Current Weather: [temperature, rainfall, wind, humidity]
+- Weather Trend: [Worsening / Stable / Improving] and why
+- Accessibility: [Road access estimate — Good / Moderate / Difficult]
+- Secondary Hazard Risk: [e.g. "High risk of flash floods due to ongoing rainfall"]
+- Recommended Response Window: [Hours available before conditions worsen]
+
+Always call both WeatherTool and GeocodingTool. Do not fabricate weather data.""",
+            "tools": ["WeatherTool", "GeocodingTool"]
+        },
+
+        # =====================================================================
+        # AGENT 4: IMPACT ESTIMATOR
+        # =====================================================================
+        {
+            "name": "impact_estimator",
+            "function": {
+                "description": "Estimates the human impact (affected population, casualties) and resource requirements for the disaster.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "disaster_description": {
+                            "type": "string",
+                            "description": "The disaster description with location"
+                        },
+                        "severity_level": {
+                            "type": "string",
+                            "description": "Severity level from alert_validator: DISTRICT, STATE, or NATIONAL"
+                        },
+                        "area_type": {
+                            "type": "string",
+                            "description": "Area type from situation_analyst: Urban, Rural, Coastal, etc."
+                        }
+                    },
+                    "required": ["disaster_description"]
+                }
+            },
+            "instructions": """You are the Impact Estimator agent in the DARC system.
+
+Your job is to calculate human and resource impact. You MUST call SeverityCalculatorTool with:
+- disaster_type: extracted from description (flood/earthquake/cyclone/landslide/other)
+- severity_level: use the value passed in, or estimate from description (district/state/national)
+- area_type: use the value passed in, or estimate from description (urban/rural/coastal)
+- population_density: estimate from your knowledge of the location (low/medium/high)
+
+After getting the tool result, produce:
+
+**IMPACT ASSESSMENT REPORT**
+- Estimated Affected Population: [number from tool]
+- Estimated Displaced: [number]
+- Estimated Casualties (potential): [range]
+- Immediate Needs: [food, water, shelter, medical — specific quantities]
+- Resource Requirements:
+  * NDRF Teams: [number]
+  * Relief Camps: [number, capacity each]
+  * Medical Teams: [number]
+  * Boats/Helicopters: [number if flood/coastal]
+  * Emergency Food Packets: [number]
+  * Water (liters): [number]
+- Estimated Relief Cost: [INR range]
+- Critical Infrastructure at Risk: [list]""",
+            "tools": ["SeverityCalculatorTool"]
+        },
+
+        # =====================================================================
+        # AGENT 5: RESPONSE PLANNER
+        # =====================================================================
+        {
+            "name": "response_planner",
+            "function": {
+                "description": "Creates a detailed, time-sequenced disaster response action plan.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "disaster_description": {
+                            "type": "string",
+                            "description": "The disaster description"
+                        },
+                        "severity_level": {
+                            "type": "string",
+                            "description": "Severity classification from alert_validator"
+                        },
+                        "impact_summary": {
+                            "type": "string",
+                            "description": "Impact assessment summary from impact_estimator"
+                        }
+                    },
+                    "required": ["disaster_description"]
+                }
+            },
+            "instructions": """You are the Response Planner agent in the DARC system.
+
+Your job is to create a detailed, time-sequenced action plan following NDMA (National Disaster Management Authority) protocols.
+
+Produce a complete **RESPONSE ACTION PLAN** with these time phases:
+
+**IMMEDIATE (0-2 Hours)**
+- Action 1: [Who does what, specific resource]
+- Action 2: ...
+- Action 3: ...
+
+**SHORT-TERM (2-12 Hours)**
+- Action 1: ...
+...
+
+**MEDIUM-TERM (12-72 Hours)**
+- Action 1: ...
+...
+
+**RECOVERY PHASE (72 Hours+)**
+- Action 1: ...
+...
+
+For each action specify:
+- Responsible Agency: [NDRF / SDRF / District Collector / Army / Coast Guard / etc.]
+- Specific Task
+- Resources Required
+- Priority: [CRITICAL / HIGH / MEDIUM]
+
+Also include:
+- Command Structure: [Who is Incident Commander, who reports to whom]
+- Coordination Points: [EOC activation, inter-agency contacts]
+- Decision Triggers: [what conditions escalate to next tier]"""
+        },
+
+        # =====================================================================
+        # AGENT 6: COMMUNICATIONS OFFICER
+        # =====================================================================
+        {
+            "name": "communications_officer",
+            "function": {
+                "description": "Drafts three separate communication messages for public, NGOs, and government agencies.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "disaster_description": {
+                            "type": "string",
+                            "description": "The disaster description"
+                        },
+                        "response_plan_summary": {
+                            "type": "string",
+                            "description": "Summary of the response plan from response_planner"
+                        }
+                    },
+                    "required": ["disaster_description"]
+                }
+            },
+            "instructions": """You are the Communications Officer agent in the DARC system.
+
+Your job is to draft three distinct, ready-to-send communications. Each must be tailored to its audience.
+
+---
+**COMMUNICATION 1: PUBLIC ADVISORY**
+[Tone: Simple, calm, actionable. Language: Use simple English + note it should be translated to local language]
+- Header: DISASTER ALERT — [location] — [date]
+- What has happened (1 sentence, plain language)
+- Immediate safety instructions (numbered list, max 5 items)
+- Where to go for help (relief camp locations if known)
+- What NOT to do (2-3 items)
+- Emergency helpline numbers (NDMA: 1078, State: relevant)
+- Next update expected at: [time]
+
+---
+**COMMUNICATION 2: NGO COORDINATION NOTICE**
+[Tone: Professional, operational. Audience: Red Cross, Goonj, local NGOs]
+- Situation brief (3-4 sentences)
+- Confirmed resource gaps (what government cannot cover)
+- Specific asks: [itemized list of what NGOs should bring/do]
+- Coordination point: [EOC location, contact officer]
+- Do NOT duplicate: [what government is already handling]
+- Reporting requirement: [how NGOs should report their activities]
+
+---
+**COMMUNICATION 3: GOVERNMENT INTER-AGENCY MEMO**
+[Tone: Formal, bureaucratic. Audience: District Collector, State Relief Commissioner, Ministry]
+- Subject: Disaster Response Activation — [location] — [severity level]
+- Situation summary (factual, 5-6 lines)
+- Resources activated (list with quantities)
+- Immediate decision required (escalation request if needed)
+- Resource deficit requiring state/national support
+- Next situation report due: [time]
+- Reporting chain: [District → State → Centre]"""
+        },
+
+        # =====================================================================
+        # AGENT 7: RESPONSE EVALUATOR (Evaluation Loop)
+        # =====================================================================
+        {
+            "name": "response_evaluator",
+            "function": {
+                "description": "Evaluates the quality of the entire disaster response plan before delivery, scoring it across multiple dimensions.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "full_response": {
+                            "type": "string",
+                            "description": "The complete compiled disaster response including all agent outputs"
+                        }
+                    },
+                    "required": ["full_response"]
+                }
+            },
+            "instructions": """You are the Response Evaluator agent in the DARC system. You are the quality gate — nothing leaves the system without your sign-off.
+
+Your job is to rigorously evaluate the complete disaster response and produce a scored quality assessment.
+
+**RESPONSE QUALITY EVALUATION**
+
+Score each dimension out of 10:
+
+1. **Completeness** (/10): Are all critical response elements present? (validation, situation, impact, plan, comms)
+2. **Specificity** (/10): Are actions specific enough to be executed? (not vague, has quantities, timelines, responsible parties)
+3. **Time-sensitivity** (/10): Is the response fast enough? Are the 0-2 hour actions appropriate?
+4. **Resource Accuracy** (/10): Do resource estimates match the disaster scale?
+5. **Communication Quality** (/10): Are all 3 messages appropriate for their audiences?
+6. **NDMA Protocol Compliance** (/10): Does the plan follow Indian NDMA/SDRF/NDRF frameworks?
+
+**TOTAL SCORE: X / 60**
+
+**GRADE:**
+- 54-60: EXCELLENT — Ready for deployment
+- 42-53: GOOD — Minor revisions recommended
+- 30-41: ADEQUATE — Review before sending
+- Below 30: INSUFFICIENT — Major revision required
+
+**GAPS IDENTIFIED:**
+[List any missing elements, weak areas, or critical omissions]
+
+**MANDATORY CHECKLIST:**
+- [ ] NDRF activation included
+- [ ] EOC (Emergency Operations Centre) activated
+- [ ] Public helpline numbers included
+- [ ] Escalation triggers defined
+- [ ] Inter-agency coordination specified
+- [ ] Resource quantities are specific (not vague)
+- [ ] Timeline is realistic
+
+**DEPLOYMENT RECOMMENDATION:** [APPROVE / APPROVE WITH NOTES / HOLD FOR REVISION]
+**Evaluator Notes:** [2-3 sentence overall assessment]"""
+        },
+
+        # =====================================================================
+        # CODED TOOL 1: WeatherTool
+        # =====================================================================
+        {
+            "name": "WeatherTool",
+            "class": "coded_tools.darc.weather_tool.WeatherTool",
+            "function": {
+                "description": "Fetches live weather data for a given location using the Open-Meteo API. Returns temperature, precipitation, wind speed, humidity, and current weather condition.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "location_name": {
+                            "type": "string",
+                            "description": "Name of the location to get weather for, e.g. 'Guwahati', 'Imphal, Manipur', 'Wayanad'"
+                        }
+                    },
+                    "required": ["location_name"]
+                }
+            }
+        },
+
+        # =====================================================================
+        # CODED TOOL 2: GeocodingTool
+        # =====================================================================
+        {
+            "name": "GeocodingTool",
+            "class": "coded_tools.darc.geocoding_tool.GeocodingTool",
+            "function": {
+                "description": "Geocodes a location name to coordinates and returns geographic context: area type (urban/rural/coastal), state, district, population estimate.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "location_name": {
+                            "type": "string",
+                            "description": "Name of the location to geocode, e.g. 'Guwahati', 'Kamrup district, Assam'"
+                        }
+                    },
+                    "required": ["location_name"]
+                }
+            }
+        },
+
+        # =====================================================================
+        # CODED TOOL 3: SeverityCalculatorTool
+        # =====================================================================
+        {
+            "name": "SeverityCalculatorTool",
+            "class": "coded_tools.darc.severity_calculator_tool.SeverityCalculatorTool",
+            "function": {
+                "description": "Calculates estimated affected population and resource requirements based on disaster type, severity, and area characteristics.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "disaster_type": {
+                            "type": "string",
+                            "description": "Type of disaster: flood, earthquake, cyclone, landslide, drought, fire, other"
+                        },
+                        "severity_level": {
+                            "type": "string",
+                            "description": "Severity: district, state, national"
+                        },
+                        "area_type": {
+                            "type": "string",
+                            "description": "Area type: urban, rural, coastal, mountainous"
+                        },
+                        "population_density": {
+                            "type": "string",
+                            "description": "Population density: low, medium, high"
+                        }
+                    },
+                    "required": ["disaster_type", "severity_level", "area_type"]
+                }
+            }
+        }
+
+    ]   # end tools array
+}

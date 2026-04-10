@@ -1,0 +1,4 @@
+neuro-san
+requests
+geopy
+python-dotenv
