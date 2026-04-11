@@ -8,7 +8,8 @@
 {
     # Global LLM config — all agents use this unless overridden
     "llm_config": {
-        "model_name": "gemini/gemini-2.0-flash"
+        "model_name": "gemini-2.5-flash",
+        "temperature": 1.0
     },
 
     # =========================================================================

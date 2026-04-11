@@ -1,4 +1,4 @@
-neuro-san
-requests
-geopy
-python-dotenv
+neuro-san>=0.6.0
+requests>=2.31.0
+python-dotenv>=1.0.0
+litellm>=1.30.0
