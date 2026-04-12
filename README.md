@@ -10,6 +10,10 @@ A scalable 7-agent AI system to automatically coordinate disaster response using
 
 Replaces a long manual coordination workflow with an **automated Neuro-SAN pipeline** (typical wall-clock time: a few minutes, depending on Mistral API latency, rate limits, and network conditions).
 
+## Demo
+
+**Video walkthrough:** [DARC demo on YouTube](https://youtu.be/-TsOK3Qik0w)
+
 ---
 
 ## ⚙️ Getting Started
