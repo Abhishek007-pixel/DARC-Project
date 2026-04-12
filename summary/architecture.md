@@ -3,8 +3,8 @@
 ## System Overview
 
 DARC (Disaster Autonomous Response Coordinator) is a 7-agent AI system built on
-the Neuro SAN multi-agent orchestration framework. It automates disaster response
-coordination, transforming a 6-hour manual process into a 2-minute automated pipeline.
+the [Neuro-SAN](https://github.com/cognizant-ai-lab/neuro-san) multi-agent orchestration framework. It automates disaster response
+coordination, turning a multi-hour manual coordination workflow into an automated pipeline (target: roughly two minutes end-to-end under normal API conditions).
 
 ## Agent Network Diagram
 
@@ -53,8 +53,8 @@ User Input: "Flood in Guwahati, Assam"
 
 ## Key Technical Features
 
-- **AAOSA Protocol**: Agents autonomously decide how to delegate tasks
-- **Evaluation Loop**: Agent 7 quality-gates the entire response before delivery
-- **Live API Integration**: Real weather (Open-Meteo) + geocoding (OpenStreetMap)
-- **CodedTools**: Python tools for deterministic calculations alongside LLM reasoning
-- **HOCON Configuration**: Entire agent network defined declaratively
+- **Neuro-SAN orchestration**: Front-man coordinator (`darc_coordinator`) delegates to six specialist agents in a fixed pipeline (see `registries/darc.hocon`).
+- **Evaluation loop**: `response_evaluator` (Agent 7) scores the package before the coordinator finalizes the report.
+- **Live API integration**: Weather via Open-Meteo; geocoding via OpenStreetMap Nominatim (no keys required for those APIs).
+- **CodedTools**: Four Python tools — `WeatherTool`, `GeocodingTool`, `SeverityCalculatorTool` (deterministic NDMA-style estimates), and `ReportSaverTool` (writes `run_archive/<timestamp>_<location>/` with prompt, report, and metadata).
+- **HOCON configuration**: Agent definitions, tools, and global `llm_config` live in `registries/darc.hocon` (served via `registries/manifest.hocon`).

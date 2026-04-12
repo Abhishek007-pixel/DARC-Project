@@ -1,56 +1,81 @@
 """
-ReportSaverTool — Takes the final DARC JSON or string report and saves it 
-to a timestamped text file automatically on disk.
+ReportSaverTool — Saves the final DARC report plus the original prompt under
+run_archive/<timestamp>_<location>/ for testing and history.
 """
 
+import json
 import os
-from datetime import datetime
+import re
+from datetime import datetime, timezone
 from typing import Any, Dict, Union
 
 from neuro_san.interfaces.coded_tool import CodedTool
 
 
+def _project_root() -> str:
+    return os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def _safe_folder_slug(raw: str, max_len: int = 48) -> str:
+    s = raw.strip().replace(" ", "_")
+    for c in '<>:"/\\|?*\n\r\t':
+        s = s.replace(c, "")
+    s = re.sub(r"_+", "_", s).strip("_") or "unknown"
+    return s[:max_len]
+
+
 class ReportSaverTool(CodedTool):
     """
-    Saves the text output to a timestamped file for permanent record keeping.
+    Writes prompt.txt, report.txt, and meta.json into a per-run folder under run_archive/.
     """
+
+    ARCHIVE_SUBDIR = "run_archive"
 
     async def async_invoke(
         self,
         args: Dict[str, Any],
         sly_data: Dict[str, Any]
     ) -> Union[Dict[str, Any], str]:
-        """
-        Saves the DARC report to a text file.
-
-        Args:
-            args: Must contain 'report_text' (str) and optionally 'location' (str)
-            sly_data: Unused but required by interface
-
-        Returns:
-            Dict confirming file write path
-        """
-        report_text = args.get("report_text", "").strip()
+        report_text = (args.get("report_text") or "").strip()
         if not report_text:
             return {"error": "No report_text provided to save"}
 
-        location = args.get("location", "Location").strip().replace(" ", "_").replace(",", "")
-        
-        # Build timestamp
+        location_raw = (args.get("location") or "Location").strip()
+        location_slug = _safe_folder_slug(location_raw.replace(",", ""))
+        prompt_text = (args.get("prompt_text") or "").strip()
+
         timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        filename = f"DARC_Report_{location}_{timestamp}.txt"
-        
-        # We save this in the parent directory of coded_tools, e.g. e:/DARC
-        base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        file_path = os.path.join(base_dir, filename)
+        base_dir = _project_root()
+        archive_root = os.path.join(base_dir, self.ARCHIVE_SUBDIR)
+        run_dir = os.path.join(archive_root, f"{timestamp}_{location_slug}")
 
         try:
-            with open(file_path, "w", encoding="utf-8") as f:
+            os.makedirs(run_dir, exist_ok=True)
+
+            report_path = os.path.join(run_dir, "report.txt")
+            with open(report_path, "w", encoding="utf-8") as f:
                 f.write(report_text)
+
+            prompt_path = os.path.join(run_dir, "prompt.txt")
+            with open(prompt_path, "w", encoding="utf-8") as f:
+                f.write(prompt_text if prompt_text else "(no prompt_text passed)\n")
+
+            meta = {
+                "saved_at_utc": datetime.now(timezone.utc).isoformat(),
+                "location": location_raw,
+                "run_folder": run_dir,
+                "files": {"prompt": "prompt.txt", "report": "report.txt"},
+            }
+            meta_path = os.path.join(run_dir, "meta.json")
+            with open(meta_path, "w", encoding="utf-8") as f:
+                json.dump(meta, f, indent=2)
+
             return {
                 "status": "success",
-                "file_written": file_path,
-                "message": f"Report successfully saved to {filename}"
+                "run_folder": run_dir,
+                "report_file": report_path,
+                "prompt_file": prompt_path,
+                "message": f"Saved run to {run_dir}",
             }
-        except Exception as e:
+        except OSError as e:
             return {"error": f"Failed to write report to disk: {str(e)}"}
