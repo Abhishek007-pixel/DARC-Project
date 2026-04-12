@@ -64,6 +64,14 @@ class WeatherTool(CodedTool):
             geo_response.raise_for_status()
             geo_data = geo_response.json()
 
+            if not geo_data.get("results") and "," in location_name:
+                # Fallback: Trim by comma (e.g. "Imphal, Manipur" -> "Imphal")
+                base_name = location_name.split(",")[0].strip()
+                geo_params["name"] = base_name
+                geo_response = requests.get(geocoding_url, params=geo_params, timeout=10)
+                geo_response.raise_for_status()
+                geo_data = geo_response.json()
+
             if not geo_data.get("results"):
                 return {
                     "error": f"Location '{location_name}' not found in geocoding database",

@@ -84,6 +84,12 @@ class GeocodingTool(CodedTool):
                 params["q"] = location_name
                 response = requests.get(url, params=params, headers=headers, timeout=10)
                 results = response.json()
+                
+            if not results and "," in location_name:
+                # Fallback: Trim by comma
+                params["q"] = location_name.split(",")[0].strip()
+                response = requests.get(url, params=params, headers=headers, timeout=10)
+                results = response.json()
 
             if not results:
                 return {

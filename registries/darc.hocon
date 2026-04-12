@@ -8,8 +8,9 @@
 {
     # Global LLM config — all agents use this unless overridden
     "llm_config": {
-        "model_name": "gemini-2.5-flash",
-        "temperature": 1.0
+        "class": "langchain_mistralai.chat_models.ChatMistralAI",
+        "model": "mistral-medium-latest",
+        "temperature": 0
     },
 
     # =========================================================================
@@ -45,23 +46,41 @@ When you receive a disaster description, you MUST call ALL of the following agen
 5. Then call communications_officer — to draft all three communications
 6. Finally call response_evaluator — to score the entire response
 
-After all agents have responded, compile their outputs into a single FINAL DARC RESPONSE with these sections:
-- DISASTER SUMMARY
-- SEVERITY CLASSIFICATION
-- SITUATION ANALYSIS (weather + geography)
-- IMPACT ASSESSMENT
-- RESPONSE PLAN
-- COMMUNICATIONS (Public / NGO / Government)
-- QUALITY EVALUATION SCORE
+After all agents have responded, compile a final INCIDENT MANAGEMENT REPORT. 
+For each section, write a SHORT summary (3-5 lines max) of what that agent found. 
+Do NOT copy the agent's full output — summarize it. 
+The exception is Section 5 (Communications) and Section 6 (Evaluation) — include those in full.
+Structure:
 
-Always call all 6 sub-agents before producing the final output. Do not skip any agent.""",
+# DARC INCIDENT MANAGEMENT REPORT
+
+## 1. Incident Classification
+[3-line summary from alert_validator]
+
+## 2. Situation Assessment  
+[3-line summary from situation_analyst including actual weather numbers]
+
+## 3. Impact Estimation
+[3-line summary from impact_estimator with key numbers]
+
+## 4. Response Plan Summary
+[5 bullet points — the top 5 most critical actions only]
+
+## 5. Communications Package
+[Full output from communications_officer — all 3 drafts]
+
+## 6. Quality Evaluation
+[Full scorecard from response_evaluator with final verdict]
+
+Once this report is complete, you MUST call ReportSaverTool with the entire compiled text to save it to disk. Do not skip calling ReportSaverTool!""",
             "tools": [
                 "alert_validator",
                 "situation_analyst",
                 "impact_estimator",
                 "response_planner",
                 "communications_officer",
-                "response_evaluator"
+                "response_evaluator",
+                "ReportSaverTool"
             ]
         },
 
@@ -169,7 +188,7 @@ Always call both WeatherTool and GeocodingTool. Do not fabricate weather data.""
                     "required": ["disaster_description"]
                 }
             },
-            "instructions": """You are the Impact Estimator agent in the DARC system.
+            "instructions": """You are the Impact Estimator agent in the DARC system. Keep response under 200 words. Numbers only, no explanations.
 
 Your job is to calculate human and resource impact. You MUST call SeverityCalculatorTool with:
 - disaster_type: extracted from description (flood/earthquake/cyclone/landslide/other)
@@ -222,7 +241,7 @@ After getting the tool result, produce:
                     "required": ["disaster_description"]
                 }
             },
-            "instructions": """You are the Response Planner agent in the DARC system.
+            "instructions": """You are the Response Planning Agent for DARC. Keep your response under 400 words total. Use brief bullet points, not full sentences. No tables.
 
 Your job is to create a detailed, time-sequenced action plan following NDMA (National Disaster Management Authority) protocols.
 
@@ -444,6 +463,31 @@ Score each dimension out of 10:
                         }
                     },
                     "required": ["disaster_type", "severity_level", "area_type"]
+                }
+            }
+        },
+
+        # =====================================================================
+        # CODED TOOL 4: ReportSaverTool
+        # =====================================================================
+        {
+            "name": "ReportSaverTool",
+            "class": "coded_tools.darc.report_saver_tool.ReportSaverTool",
+            "function": {
+                "description": "Saves the complete, final DARC INCIDENT MANAGEMENT REPORT to disk.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "report_text": {
+                            "type": "string",
+                            "description": "The complete full generated report text to save"
+                        },
+                        "location": {
+                            "type": "string",
+                            "description": "The name of the location where the disaster occurred, without spaces, for filename usage"
+                        }
+                    },
+                    "required": ["report_text", "location"]
                 }
             }
         }

@@ -30,13 +30,13 @@ OUTPUT (in ~2 minutes):
 
 | # | Agent | Role | Uses Tools? |
 |---|-------|------|-------------|
-| 1 | `darc_coordinator` | **Front Man** — orchestrates all sub-agents, compiles final report | ❌ |
-| 2 | `alert_validator` | Classifies disaster type, severity, activation tier | ❌ |
+| 1 | `darc_coordinator` | **Front Man** — orchestrates all sub-agents, compiles final report | ✅ Uses sub-agents |
+| 2 | `alert_validator` | Classifies disaster type, severity, activation tier | No (LLM reasoning) |
 | 3 | `situation_analyst` | Gathers live situational data | ✅ WeatherTool, GeocodingTool |
 | 4 | `impact_estimator` | Calculates population/resource impact | ✅ SeverityCalculatorTool |
-| 5 | `response_planner` | Creates NDMA-compliant time-phased action plan | ❌ |
-| 6 | `communications_officer` | Drafts 3 audience-specific communications | ❌ |
-| 7 | `response_evaluator` | QA gate — scores response /60 before delivery | ❌ |
+| 5 | `response_planner` | Creates NDMA-compliant time-phased action plan | No (LLM reasoning) |
+| 6 | `communications_officer` | Drafts 3 audience-specific communications | No (LLM reasoning) |
+| 7 | `response_evaluator` | QA gate — scores response /60 before delivery | No (LLM reasoning) |
 
 ### 3 Coded Tools (Python)
 
