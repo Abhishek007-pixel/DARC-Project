@@ -7,18 +7,13 @@ No external API calls. Uses parameterized models based on:
 - Standard emergency management resource allocation formulas
 """
 
-from typing import Any, Dict, Union
 import math
+from typing import Any, Dict, Union
 
 from neuro_san.interfaces.coded_tool import CodedTool
 
-
 # Base affected population by severity level (before multipliers)
-BASE_AFFECTED = {
-    "district": 50_000,
-    "state": 500_000,
-    "national": 2_000_000
-}
+BASE_AFFECTED = {"district": 50_000, "state": 500_000, "national": 2_000_000}
 
 # Multipliers by disaster type (impact spread)
 DISASTER_MULTIPLIERS = {
@@ -30,14 +25,14 @@ DISASTER_MULTIPLIERS = {
     "fire": 0.2,
     "tsunami": 2.0,
     "heatwave": 4.0,
-    "other": 1.0
+    "other": 1.0,
 }
 
 # Area density multipliers
 DENSITY_MULTIPLIERS = {
-    "high": 3.0,    # Dense urban (Mumbai, Delhi level)
+    "high": 3.0,  # Dense urban (Mumbai, Delhi level)
     "medium": 1.5,  # Mixed urban/suburban
-    "low": 0.7      # Rural/sparse
+    "low": 0.7,  # Rural/sparse
 }
 
 # Displacement rate by disaster type (what fraction needs to evacuate)
@@ -50,7 +45,7 @@ DISPLACEMENT_RATES = {
     "fire": 0.50,
     "tsunami": 0.55,
     "heatwave": 0.05,
-    "other": 0.20
+    "other": 0.20,
 }
 
 # Casualty rate ranges (per 10,000 affected) based on NDMA records
@@ -63,11 +58,11 @@ CASUALTY_RATES = {
     "fire": (2.0, 10.0),
     "tsunami": (20.0, 100.0),
     "heatwave": (0.5, 3.0),
-    "other": (1.0, 5.0)
+    "other": (1.0, 5.0),
 }
 
 # NDRF team deployment standards (teams per 100,000 affected)
-NDRF_RATIO = 0.5   # 1 team per 200,000 affected (minimum 1)
+NDRF_RATIO = 0.5  # 1 team per 200,000 affected (minimum 1)
 
 # Relief camp capacity standard (persons per camp)
 CAMP_CAPACITY = 5_000
@@ -89,9 +84,7 @@ class SeverityCalculatorTool(CodedTool):
     """
 
     async def async_invoke(
-        self,
-        args: Dict[str, Any],
-        sly_data: Dict[str, Any]
+        self, args: Dict[str, Any], sly_data: Dict[str, Any]
     ) -> Union[Dict[str, Any], str]:
         """
         Calculate disaster impact and resource needs.
@@ -162,7 +155,7 @@ class SeverityCalculatorTool(CodedTool):
             "cyclone": 8_000,
             "landslide": 12_000,
             "drought": 3_000,
-            "other": 6_000
+            "other": 6_000,
         }.get(disaster_type, 6_000)
         estimated_cost_inr = displaced * cost_per_displaced
         cost_crore = round(estimated_cost_inr / 10_000_000, 1)
@@ -172,43 +165,60 @@ class SeverityCalculatorTool(CodedTool):
                 "disaster_type": disaster_type,
                 "severity_level": severity_level,
                 "area_type": area_type,
-                "population_density": population_density
+                "population_density": population_density,
             },
             "population_estimates": {
                 "total_affected": f"{affected_population:,}",
                 "displaced_requiring_shelter": f"{displaced:,}",
-                "estimated_casualties": f"{low_casualties} — {high_casualties} (potential)"
+                "estimated_casualties": f"{low_casualties} — {high_casualties} (potential)",
             },
             "resource_requirements": {
                 "ndrf_teams": ndrf_teams,
                 "relief_camps": f"{relief_camps} camps × {CAMP_CAPACITY:,} capacity",
                 "medical_teams": medical_teams,
-                "boats_or_helicopters": boats_helicopters if boats_helicopters else "Not required",
+                "boats_or_helicopters": boats_helicopters
+                if boats_helicopters
+                else "Not required",
                 "emergency_food_packets_7day": f"{food_packets:,}",
                 "drinking_water_liters_7day": f"{water_liters:,}",
                 "emergency_blankets": f"{displaced:,}",
-                "tarpaulins": f"{int(displaced / 5):,}"
+                "tarpaulins": f"{int(displaced / 5):,}",
             },
             "financial_estimate": {
                 "estimated_relief_cost_INR": f"₹{cost_crore} Crore",
                 "sdrf_threshold_exceeded": cost_crore > 10,
-                "ndrf_activation_warranted": affected_population > 100_000
+                "ndrf_activation_warranted": affected_population > 100_000,
             },
-            "model_note": "Estimates based on NDMA India historical data. Actual needs may vary ±30%."
+            "model_note": "Estimates based on NDMA India historical data. Actual needs may vary ±30%.",
         }
 
     def _normalize_disaster_type(self, raw: str) -> str:
         """Map various input forms to canonical disaster type."""
         mappings = {
-            "flood": "flood", "flooding": "flood", "floods": "flood",
-            "earthquake": "earthquake", "quake": "earthquake", "tremor": "earthquake",
-            "cyclone": "cyclone", "hurricane": "cyclone", "typhoon": "cyclone",
-            "storm": "cyclone", "tropical storm": "cyclone",
-            "landslide": "landslide", "mudslide": "landslide", "rockslide": "landslide",
-            "drought": "drought", "dry": "drought",
-            "fire": "fire", "wildfire": "fire", "forest fire": "fire",
-            "tsunami": "tsunami", "tidal wave": "tsunami",
-            "heatwave": "heatwave", "heat wave": "heatwave", "extreme heat": "heatwave"
+            "flood": "flood",
+            "flooding": "flood",
+            "floods": "flood",
+            "earthquake": "earthquake",
+            "quake": "earthquake",
+            "tremor": "earthquake",
+            "cyclone": "cyclone",
+            "hurricane": "cyclone",
+            "typhoon": "cyclone",
+            "storm": "cyclone",
+            "tropical storm": "cyclone",
+            "landslide": "landslide",
+            "mudslide": "landslide",
+            "rockslide": "landslide",
+            "drought": "drought",
+            "dry": "drought",
+            "fire": "fire",
+            "wildfire": "fire",
+            "forest fire": "fire",
+            "tsunami": "tsunami",
+            "tidal wave": "tsunami",
+            "heatwave": "heatwave",
+            "heat wave": "heatwave",
+            "extreme heat": "heatwave",
         }
         for key, value in mappings.items():
             if key in raw:
