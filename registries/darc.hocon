@@ -8,10 +8,19 @@
 
 {
     # Global LLM config — all agents use this unless overridden
+
     "llm_config": {
-        "class": "langchain_mistralai.chat_models.ChatMistralAI",
-        "model": "mistral-medium-latest",
-        "temperature": 0
+        "fallbacks": [
+            {
+                "class": "langchain_mistralai.chat_models.ChatMistralAI",
+                "model": "mistral-medium-latest",
+                "temperature": 0
+            },
+            {
+                "class": "openai",
+                "model": "gpt-5.2",
+            }
+        ]
     },
 
     # =========================================================================

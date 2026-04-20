@@ -16,3 +16,5 @@ logs/*.log
 *.egg-info/
 dist/
 build/
+
+nss_local.db

@@ -7,22 +7,35 @@ Weather endpoint: https://api.open-meteo.com/v1/forecast
 """
 
 from typing import Any, Dict, Union
+
 import requests
-
 from neuro_san.interfaces.coded_tool import CodedTool
-
 
 # Mapping from WMO weather codes to human-readable descriptions
 WMO_CODES = {
     0: "Clear sky",
-    1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
-    45: "Fog", 48: "Icy fog",
-    51: "Light drizzle", 53: "Moderate drizzle", 55: "Heavy drizzle",
-    61: "Slight rain", 63: "Moderate rain", 65: "Heavy rain",
-    71: "Slight snowfall", 73: "Moderate snowfall", 75: "Heavy snowfall",
-    80: "Slight rain showers", 81: "Moderate rain showers", 82: "Violent rain showers",
-    85: "Slight snow showers", 86: "Heavy snow showers",
-    95: "Thunderstorm", 96: "Thunderstorm with slight hail", 99: "Thunderstorm with heavy hail"
+    1: "Mainly clear",
+    2: "Partly cloudy",
+    3: "Overcast",
+    45: "Fog",
+    48: "Icy fog",
+    51: "Light drizzle",
+    53: "Moderate drizzle",
+    55: "Heavy drizzle",
+    61: "Slight rain",
+    63: "Moderate rain",
+    65: "Heavy rain",
+    71: "Slight snowfall",
+    73: "Moderate snowfall",
+    75: "Heavy snowfall",
+    80: "Slight rain showers",
+    81: "Moderate rain showers",
+    82: "Violent rain showers",
+    85: "Slight snow showers",
+    86: "Heavy snow showers",
+    95: "Thunderstorm",
+    96: "Thunderstorm with slight hail",
+    99: "Thunderstorm with heavy hail",
 }
 
 
@@ -33,9 +46,7 @@ class WeatherTool(CodedTool):
     """
 
     async def async_invoke(
-        self,
-        args: Dict[str, Any],
-        sly_data: Dict[str, Any]
+        self, args: Dict[str, Any], sly_data: Dict[str, Any]
     ) -> Union[Dict[str, Any], str]:
         """
         Fetch current weather for a location.
@@ -58,7 +69,7 @@ class WeatherTool(CodedTool):
                 "name": location_name,
                 "count": 1,
                 "language": "en",
-                "format": "json"
+                "format": "json",
             }
             geo_response = requests.get(geocoding_url, params=geo_params, timeout=10)
             geo_response.raise_for_status()
@@ -68,14 +79,16 @@ class WeatherTool(CodedTool):
                 # Fallback: Trim by comma (e.g. "Imphal, Manipur" -> "Imphal")
                 base_name = location_name.split(",")[0].strip()
                 geo_params["name"] = base_name
-                geo_response = requests.get(geocoding_url, params=geo_params, timeout=10)
+                geo_response = requests.get(
+                    geocoding_url, params=geo_params, timeout=10
+                )
                 geo_response.raise_for_status()
                 geo_data = geo_response.json()
 
             if not geo_data.get("results"):
                 return {
                     "error": f"Location '{location_name}' not found in geocoding database",
-                    "suggestion": "Try a more specific location name, e.g. 'Guwahati, Assam'"
+                    "suggestion": "Try a more specific location name, e.g. 'Guwahati, Assam'",
                 }
 
             result = geo_data["results"][0]
@@ -98,13 +111,15 @@ class WeatherTool(CodedTool):
                     "wind_speed_10m",
                     "wind_gusts_10m",
                     "weather_code",
-                    "cloud_cover"
+                    "cloud_cover",
                 ],
                 "hourly": "precipitation",
                 "forecast_hours": 6,  # Next 6 hours for trend
-                "timezone": "Asia/Kolkata"
+                "timezone": "Asia/Kolkata",
             }
-            weather_response = requests.get(weather_url, params=weather_params, timeout=10)
+            weather_response = requests.get(
+                weather_url, params=weather_params, timeout=10
+            )
             weather_response.raise_for_status()
             weather_data = weather_response.json()
 
@@ -134,15 +149,19 @@ class WeatherTool(CodedTool):
                     "humidity_percent": current.get("relative_humidity_2m"),
                     "current_rainfall_mm_per_hour": current.get("rain", 0),
                     "total_precipitation_mm": current.get("precipitation", 0),
-                    "wind_speed_kmh": round((current.get("wind_speed_10m", 0) or 0) * 3.6, 1),
-                    "wind_gusts_kmh": round((current.get("wind_gusts_10m", 0) or 0) * 3.6, 1),
+                    "wind_speed_kmh": round(
+                        (current.get("wind_speed_10m", 0) or 0) * 3.6, 1
+                    ),
+                    "wind_gusts_kmh": round(
+                        (current.get("wind_gusts_10m", 0) or 0) * 3.6, 1
+                    ),
                     "cloud_cover_percent": current.get("cloud_cover"),
-                    "weather_condition": weather_description
+                    "weather_condition": weather_description,
                 },
                 "forecast_trend": rain_trend,
                 "upcoming_6h_rainfall_mm": round(total_upcoming_rain, 1),
                 "data_source": "Open-Meteo (live)",
-                "disaster_relevance": self._assess_disaster_relevance(current)
+                "disaster_relevance": self._assess_disaster_relevance(current),
             }
 
         except requests.exceptions.Timeout:
@@ -159,7 +178,9 @@ class WeatherTool(CodedTool):
         if wind > 80:
             return "CRITICAL: Wind speeds dangerous for helicopter/boat operations"
         elif rain > 5:
-            return "HIGH: Active heavy rainfall — roads likely flooding, visibility poor"
+            return (
+                "HIGH: Active heavy rainfall — roads likely flooding, visibility poor"
+            )
         elif precip > 2:
             return "MODERATE: Ongoing rainfall — monitor road conditions"
         elif wind > 40:

@@ -32,9 +32,7 @@ class ReportSaverTool(CodedTool):
     ARCHIVE_SUBDIR = "run_archive"
 
     async def async_invoke(
-        self,
-        args: Dict[str, Any],
-        sly_data: Dict[str, Any]
+        self, args: Dict[str, Any], sly_data: Dict[str, Any]
     ) -> Union[Dict[str, Any], str]:
         report_text = (args.get("report_text") or "").strip()
         if not report_text:

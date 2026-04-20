@@ -1,5 +1,10 @@
-neuro-san>=0.6.0
+neuro-san==0.6.47
+nsflow==0.6.14
 langchain-mistralai>=0.2.0
 requests>=2.31.0
 python-dotenv>=1.0.0
 litellm>=1.30.0
+
+# Code quality
+ruff==0.11.12
+pylint==3.3.1
