@@ -7,6 +7,19 @@
 # =============================================================================
 
 {
+    # =========================================================================
+    # METADATA — describes this agent network and provides sample queries
+    # =========================================================================
+    "metadata": {
+        "description": "DARC (Disaster Autonomous Response Coordinator) is a multi-agent network for end-to-end disaster response management in India. It validates alerts, fetches live weather and geolocation data, estimates human impact, generates a time-sequenced response plan, drafts public/NGO/government communications, and evaluates the overall response quality — all in a single orchestrated pipeline.",
+        "tags": ["disaster-management", "emergency-response", "india", "ndma", "multi-agent", "weather", "geocoding"],
+        "sample_queries": [
+            "Severe monsoon flooding in Kamrup Metropolitan and Barpeta districts, Assam. Brahmaputra above danger mark at Guwahati; water entered wards in Fancy Bazar and Bharalumukh. 85,000 people in relief camps; National Highway 27 submerged at multiple points. Embankment breach reported near Nalbari; 12 villages cut off. Power and mobile networks intermittent. Forecast: heavy rainfall next 48 hours.",
+            "Severe earthquake magnitude 6.8 struck near Imphal, Manipur at 2:30 AM. Multiple buildings collapsed in Imphal city center. RIMS hospital partially damaged, patients being evacuated. NH-37 blocked by landslides at 3 locations. Power grid down across Imphal East and West districts. 150,000 people in affected zone. Aftershocks continuing. Khoupum Dam showing stress cracks — downstream villages at risk.",
+            "Very severe cyclonic storm approaching Odisha coast south of Paradip; landfall expected within 24 hours with sustained winds 165–175 km/h. Mass evacuation ordered in Kendrapara, Jagatsinghpur, and Puri districts; 400,000 people being moved to shelters. Fishing boats recalled; Paradip port operations suspended. Storm surge risk 3–4 m in low-lying areas; salt pans and coastal roads already inundated.",
+        ]
+    },
+
     # Global LLM config — all agents use this unless overridden
 
     "llm_config": {
